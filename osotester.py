@@ -1,3 +1,5 @@
+#!/usr/bin/python3
+
 from __future__ import annotations
 
 import json
@@ -14,6 +16,7 @@ FRONTEND_HOST = os.environ.get("FRONTEND_HOST","localhost")
 FRONTEND_PORT = os.environ.get("FRONTEND_PORT",4000)
 BACKEND_HOST = os.environ.get("BACKEND_HOST","localhost")
 BACKEND_PORT = os.environ.get("BACKEND_PORT",4001)
+FRONTEND_RETRY = int(os.environ.get("FRONTEND_RETRY","1"))
 
 POLL_INTERVAL = float(os.environ.get("POLL_INTERVAL", "2"))
 TRANSFER_DELAY = float(os.environ.get("TRANSFER_DELAY", "15"))
@@ -207,7 +210,18 @@ def main() -> None:
     print("-----------------------------------------------------------")
 
     while True:
-        docs = _get(FRONTEND_URL)
+        merged_docs = {}
+
+        # Poll frontend several times
+        for _ in range(FRONTEND_RETRY):
+            docs = _get(FRONTEND_URL)
+            if docs:
+                for doc in docs:
+                    merged_docs[doc["id"]] = doc   # duplicates overwrite previous copy
+            print("-")
+            time.sleep(5)
+
+        docs = list(merged_docs.values())
         if docs:
             print(f"-> docs from frontend, forwarding to backend")
             print(json.dumps(docs, indent=2)) 
