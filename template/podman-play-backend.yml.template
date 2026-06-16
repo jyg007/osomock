@@ -1,0 +1,86 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: plugin-backend
+spec:
+  restartPolicy: Always
+
+  volumes:
+    - name: data
+      hostPath:
+	# /mnt/data for HPVS
+        path: ./data
+        type: Directory
+    - name: plugin-config
+      hostPath:
+        path: ./srv/config.yaml
+        type: File
+    - name: crypto-device
+      hostPath:
+        path: /dev/z90crypt
+        type: CharDevice
+
+  containers:
+    - name: backend-plugin
+      image: xxxxxxxxxxxxxx
+      # command: [<your plugin startup command>]
+
+      #Provided by OSO
+      envFrom:
+        - configMapRef:
+            name: contract.config.map
+            optional: false
+
+      env:
+        - name: MODE
+          value: "BACKEND"
+        - name: COMPONENT_CA_CERT
+          valueFrom:
+            configMapKeyRef:
+              name: contract.config.map
+              key: certs__ca
+              optional: false
+        - name: BACKEND_CERT
+          valueFrom:
+            configMapKeyRef:
+              name: contract.config.map
+              key: certs__app_crt
+              optional: false
+        - name: BACKEND_KEY
+          valueFrom:
+            configMapKeyRef:
+              name: contract.config.map
+              key: certs__app_key
+              optional: false
+        - name: mode
+          valueFrom:
+            configMapKeyRef:
+              name: contract.config.map
+              key: mode
+              optional: false
+        - name: BRIDGE_FINGERPRINT
+          valueFrom:
+            configMapKeyRef:
+              name: contract.config.map
+              key: BRIDGE_FINGERPRINT
+              optional: false
+      volumeMounts:
+        - name: data
+          mountPath: /App_Data
+
+      #CHANGE PORT TO 4000 FOR HPVS
+      ports:
+        - containerPort: 4000
+          hostPort: 4001
+
+    - name: plugin-addon-backend
+      image: localhost/plugin-addon:latest
+      env:
+        - name: MODE
+          value: "backend"
+      volumeMounts:
+        - mountPath: /etc/plugin/config.yaml
+          name: plugin-config
+        - mountPath: /dev/z90crypt
+          name: crypto-device
+
