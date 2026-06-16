@@ -10,9 +10,9 @@ import urllib.request
 from jsonschema import validate, ValidationError
 import uuid
 
-FRONTEND_HOST = os.environ["FRONTEND_HOST"]
+FRONTEND_HOST = os.environ.get("FRONTEND_HOST","localhost")
 FRONTEND_PORT = os.environ.get("FRONTEND_PORT",4000)
-BACKEND_HOST = os.environ["BACKEND_HOST"]
+BACKEND_HOST = os.environ.get("BACKEND_HOST","localhost")
 BACKEND_PORT = os.environ.get("BACKEND_PORT",4001)
 
 POLL_INTERVAL = float(os.environ.get("POLL_INTERVAL", "2"))
